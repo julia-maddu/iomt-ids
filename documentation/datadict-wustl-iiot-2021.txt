@@ -1,0 +1,244 @@
+**StartTime**
+
+* What it means: The time when the network connection or flow started.
+* Why needed: Helps in analyzing when suspicious activity begins (e.g., DoS attacks often start suddenly).
+
+**LastTime**
+
+* What it means: The time when the flow ended.
+* Why needed: Useful to calculate duration and spot abnormal long/short sessions.
+
+**SrcAddr (Source Address)**
+
+* What it means: IP address of the sender.
+* Why needed: Identifies where traffic is coming from; attackers may use unusual or spoofed addresses.
+
+**DstAddr (Destination Address)**
+
+* What it means: IP address of the receiver.
+* Why needed: Shows which IoMT device/service is being targeted.
+
+**Mean**
+
+* What it means: Average of some measurement (could be bytes, packets, or rates depending on dataset design).
+* Why needed: Abnormal averages may indicate attack patterns (e.g., sudden spikes).
+
+**Sport (Source Port)**
+
+* What it means: Port number used by sender.
+* Why needed: Some attacks originate from uncommon ports or try to exploit specific ones.
+
+**Dport (Destination Port)**
+
+* What it means: Port number used by receiver.
+* Why needed: Attacks often target ports of vulnerable IoMT services (e.g., HTTP, MQTT, FTP).
+
+**SrcPkts (Source Packets)**
+
+* What it means: Number of packets sent by source.
+* Why needed: Unusually high/low packet counts can reveal scanning or flooding.
+
+**DstPkts (Destination Packets)**
+
+* What it means: Number of packets sent by destination.
+* Why needed: Helps compare request/response balance—abnormal ratios can show anomalies.
+
+**TotPkts (Total Packets)**
+
+* What it means: Sum of source + destination packets.
+* Why needed: Indicates overall activity—sudden bursts may mean an attack.
+
+**DstBytes (Destination Bytes)**
+
+* What it means: Data (in bytes) sent by destination.
+* Why needed: Useful to see how much response traffic is generated—could reveal data exfiltration.
+
+**SrcBytes (Source Bytes)**
+
+* What it means: Data sent by source.
+* Why needed: Detects unusual upload sizes from IoMT devices (possible malware upload).
+
+**TotBytes (Total Bytes)**
+
+* What it means: Sum of source + destination bytes.
+* Why needed: Shows total session volume—abnormal sizes can signal intrusions.
+
+**SrcLoad**
+
+* What it means: Load (data rate/processing load) at source.
+* Why needed: High load may indicate infected device flooding traffic.
+
+**DstLoad**
+
+* What it means: Load at destination.
+* Why needed: If destination is overloaded suddenly, it could be under attack.
+
+**Load**
+
+* What it means: Combined traffic load.
+* Why needed: Detects heavy attack traffic affecting the system.
+
+**SrcRate**
+
+* What it means: Packet/byte rate at source.
+* Why needed: High sending rates may indicate DoS/DDoS attack.
+
+**DstRate**
+
+* What it means: Rate at destination.
+* Why needed: Can show abnormal traffic spikes being received.
+
+**Rate**
+
+* What it means: Combined rate of communication.
+* Why needed: Overall traffic rate can flag anomalies.
+
+**SrcLoss**
+
+* What it means: Packet loss from source side.
+* Why needed: Loss may show congestion caused by attacks.
+
+**DstLoss**
+
+* What it means: Packet loss at destination.
+* Why needed: Victim devices under attack may drop packets.
+
+**Loss**
+
+* What it means: Total packet loss.
+* Why needed: Attacks often cause high loss (DoS, flooding).
+
+**pLoss (Percentage Loss)**
+
+* What it means: Ratio of lost packets to total packets.
+* Why needed: Normal networks rarely have high loss; abnormal spikes show intrusion.
+
+**SrcJitter**
+
+* What it means: Variation in delay for packets from source.
+* Why needed: High jitter may indicate network stress caused by malicious traffic.
+
+**DstJitter**
+
+* What it means: Variation in delay for destination packets.
+* Why needed: Useful for detecting QoS degradation in IoMT devices under attack.
+
+**SIntPkt (Source Inter-packet Time)**
+
+* What it means: Time gap between consecutive source packets.
+* Why needed: Attack traffic often has unnatural timing (too regular or too irregular).
+
+**DIntPkt (Destination Inter-packet Time)**
+
+* What it means: Time gap between destination packets.
+* Why needed: Shows if responses are abnormal (e.g., device struggling).
+
+**Proto (Protocol)**
+
+* What it means: Communication protocol (TCP, UDP, ICMP, etc.).
+* Why needed: Attacks often exploit specific protocols.
+
+**Dur (Duration)**
+
+* What it means: How long the session lasted.
+* Why needed: Unusually short/long sessions can signal anomalies.
+
+**TcpRtt (TCP Round-Trip Time)**
+
+* What it means: Time taken for TCP acknowledgment cycle.
+* Why needed: Abnormal RTTs may indicate congestion or deliberate attack.
+
+**IdleTime**
+
+* What it means: Inactivity gap during the session.
+* Why needed: Long idle times might mean scanning or stealthy attack.
+
+**Sum**
+
+* What it means: Total of a certain metric (e.g., total delay or total size).
+* Why needed: Large sums may highlight heavy traffic sessions.
+
+**Min**
+
+* What it means: Minimum observed value (time, size, or rate).
+* Why needed: Extremes help capture unusual patterns.
+
+**Max**
+
+* What it means: Maximum observed value.
+* Why needed: Sudden spikes in max values can be strong attack indicators.
+
+**sDSb (Source Data Segments/blocks)**
+
+* What it means: Count of data blocks from source.
+* Why needed: Shows how much data source is transmitting—abuse may mean attack.
+
+**sTtl (Source Time-to-Live)**
+
+* What it means: Initial TTL value of source packets.
+* Why needed: Can identify operating system and detect spoofed IPs.
+
+**dTtl (Destination Time-to-Live)**
+
+* What it means: TTL values from destination packets.
+* Why needed: Abnormal TTL values may indicate routing anomalies or spoofing.
+
+**sIpId (Source IP Identifier)**
+
+* What it means: IP ID field from source packets.
+* Why needed: Detects packet reassembly and unusual traffic.
+
+**dIpId (Destination IP Identifier)**
+
+* What it means: IP ID field from destination packets.
+* Why needed: Helps track anomalies in packet generation.
+
+**SAppBytes (Source Application Bytes)**
+
+* What it means: App-layer data from source.
+* Why needed: Reveals if source is pushing abnormal app-level payloads.
+
+**DAppBytes (Destination Application Bytes)**
+
+* What it means: App-layer data from destination.
+* Why needed: Large/odd responses may mean data exfiltration.
+
+**TotAppByte (Total Application Bytes)**
+
+* What it means: Combined app-layer data in session.
+* Why needed: Abnormal totals = possible intrusion.
+
+**SynAck**
+
+* What it means: Time or count of SYN-ACK exchanges in TCP handshake.
+* Why needed: Attacks (e.g., SYN floods) disturb normal handshake.
+
+**RunTime**
+
+* What it means: Execution/run time of the session.
+* Why needed: Like duration, helps detect odd sessions.
+
+**sTos (Source Type of Service)**
+
+* What it means: QoS flag from source packet header.
+* Why needed: Some attacks manipulate ToS bits.
+
+**SrcJitAct (Source Jitter Activity)**
+
+* What it means: Variation in jitter behavior for source.
+* Why needed: Unstable jitter often hints at network abuse.
+
+**DstJitAct (Destination Jitter Activity)**
+
+* What it means: Variation in jitter behavior for destination.
+* Why needed: Tracks if victim device is unstable under load.
+
+**Traffic**
+
+* What it means: Class/category of traffic (e.g., normal, suspicious).
+* Why needed: Ground truth or labeling of flows.
+
+**Target**
+
+* What it means: Final label (e.g., benign or attack type).
+* Why needed: Essential for supervised learning in IDS.

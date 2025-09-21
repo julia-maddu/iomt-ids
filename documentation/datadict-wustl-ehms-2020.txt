@@ -1,0 +1,137 @@
+For every column I (1) describe what the value actually records, and (2) explain — in simple terms — how that value can be interpreted or used when building an intrusion-detection workflow for this EHMS dataset and what to watch out for during EDA/preprocessing.
+
+1. Dir — Indicates the direction of the network flow (which endpoint initiated and which received).
+   Why it matters for IDS: abnormal direction patterns (many unexpected inbound flows from devices that normally only send data) can signal scanning, spoofing, or lateral movement. Check whether direction is consistent for sensor→gateway→server flows; treat as categorical.
+
+2. Flgs — Encodes packet TCP/IP control flags seen in the flow (e.g., SYN/ACK/FIN-style markers, abbreviated by ARGUS).
+   Why it matters for IDS: unusual flag patterns (many SYNs without ACKs, unexpected resets, or fragmented/illegal flag combinations) are classic indicators of scans, floods, or session tampering. Convert into binary/categorical features (one-hot or parsed booleans) for models.
+
+3. SrcAddr — Source IP address for the flow.
+   Why it matters for IDS: repeated flows from an unknown external IP or a new internal IP can indicate an attacker. IPs are high-cardinality; avoid leaking label by using raw addresses directly — instead consider grouping or encoding (role-based labels: gateway, sensor, server) or hashing.
+
+4. DstAddr — Destination IP address for the flow.
+   Why it matters for IDS: abnormal destinations (e.g., packets sent to unusual hosts) or unexpected destination changes for a sensor can indicate redirection or MITM. Similar preprocessing cautions as for SrcAddr.
+
+5. Sport— Source port number used by the flow (usually ephemeral client port).
+  Why it matters for IDS: ephemeral ports vary, so alone they’re often low-signal, but patterns like many flows using the same source port or unusual low-number source ports can be suspicious. Treat numerically or bucket if needed.
+
+6. Dport — Destination port number (service port on the server).
+   Why it matters for IDS: a fixed expected port (your unique values show 1111) means this is mostly constant — constant features add no predictive power; if it changes, unexpected destination ports are strong anomaly signals.
+
+7SrcBytes** — Total bytes sent by the source in the flow.
+   *Why it matters for IDS:* unusually large or small byte counts (compared to baseline) may indicate data exfiltration, injection payloads, or malformed packets. Consider log-transforming heavy-tailed distributions.
+
+8. DstBytes — Total bytes sent by the destination in the flow.
+   *Why it matters for IDS:* asymmetry between SrcBytes and DstBytes that breaks normal patterns can reveal tampering, replay, or failed transactions caused by injection or spoofing. Use ratio features (src/dst) when useful.
+
+9. SrcLoad — Measured load (traffic intensity) produced by the source during the flow.
+   *Why it matters for IDS:* spikes or sudden changes in source load can indicate flooding, exfiltration bursts, or injected traffic. Normalize across flows and check units/scale before modeling.
+
+10. DstLoad — Measured load on the destination side for the flow.
+    *Why it matters for IDS:* unexpected destination load (e.g., high inbound load to server) can signal denial-of-service or an attacker pushing traffic. Compare src and dst loads for anomalies.
+
+11. SrcGap — Idle time / gap between consecutive packets from the source.
+    *Why it matters for IDS:* unusually short or zero gaps (continuous stream) or very large gaps (long idle cycles) can indicate replayed packets or a tampered timing profile from MITM. Be careful with zero values — they may need interpretation or cleaning.
+
+12. DstGap — Idle time / gap between consecutive packets from the destination.
+    *Why it matters for IDS:* similar to SrcGap; asymmetry in gaps between source and destination may reflect queuing, dropped packets, or attack-induced delay.
+
+13. SIntPkt — Source-side inter-packet interval (average time between packets from source).
+    *Why it matters for IDS:* changes in inter-packet timing can expose tampering, injection that adds extra packets, or devices that are being replayed; time-based features are often discriminative for IoT flows.
+
+14. DIntPkt — Destination-side inter-packet interval (average time between packets from destination).
+    *Why it matters for IDS:* if destination timing shifts when attacks occur (e.g., responses delayed because packets are manipulated), this feature can capture it. Always confirm time units.
+
+15. SIntPktAct* — Active inter-packet interval for the source (intervals measured while the device is actively transmitting).
+    *Why it matters for IDS:* this isolates the “active” behavior (ignoring idle time); sudden changes here are more likely caused by attack manipulation than normal idle gaps. Watch for outliers or placeholder large values in ARGUS data.
+
+16. DIntPktAct — Active inter-packet interval for the destination.
+    *Why it matters for IDS:* same idea as SIntPktAct; compare active intervals between normal and attack classes to find timing-based signatures.
+
+17. SrcJitter — Jitter (variability) in packet arrival timing from the source.
+    *Why it matters for IDS:* large or sudden increases in jitter often indicate network disruption or in-path tampering; jitter is useful to detect timing irregularities caused by MITM or replay attacks.
+
+18. DstJitter — Jitter for packets arriving from the destination.
+    *Why it matters for IDS:* destination jitter spikes when the destination experiences queueing, retransmissions, or manipulation; use with other timing features for robust detection.
+
+19. sMaxPktSz — Maximum packet size observed from the source within the flow.
+    *Why it matters for IDS:* injection or data-embedding attacks often change packet-size distributions (very large or odd-sized packets). Compare with typical maxima for that sensor.
+
+20. dMaxPktSz — Maximum packet size observed from the destination.
+    *Why it matters for IDS:* changes in response packet sizes can point to altered payloads or unexpected server behavior.
+
+21. sMinPktSz — Minimum packet size observed from the source.
+    *Why it matters for IDS:* very small packets or sudden drops in min size (e.g., many zero-payload packets) may indicate scanning or malformed packet injection.
+
+22. dMinPktSz — Minimum packet size observed from the destination.
+    *Why it matters for IDS:* a small minimum at the destination when not expected can signal abnormal acknowledgments, resets, or crafted packets.
+
+23. Dur — Duration of the flow (how long the communication lasted).
+    *Why it matters for IDS:* short, bursty flows repeated rapidly or unusually long flows can both be signs of attack. Duration combined with packet count reveals traffic intensity patterns.
+
+24. Trans — Number of transactions observed in the flow (logical request/response count).
+    *Why it matters for IDS:* more transactions than normal (or fractional/zero transactions) suggest protocol misuse, retransmits, or injection. If Trans is almost always 1, it’ll have low variance.
+
+25. TotPkts — Total number of packets within the flow.
+    *Why it matters for IDS:* like TotBytes, packet counts detect anomalies in communication volume; very high packet counts may indicate flooding, while oddly low counts may indicate truncated or altered flows.
+
+26. TotBytes — Total bytes exchanged in the flow (both directions).
+    *Why it matters for IDS:* total data exchanged used to detect exfiltration or abnormal payload sizes; use together with TotPkts to create bytes-per-packet features.
+
+27. Load — Overall load for the flow (aggregate traffic intensity).
+    *Why it matters for IDS:* sudden increases in flow load are red flags for DoS or bulk transfer originating in an attack; check consistency with SrcLoad + DstLoad.
+
+28. Loss — Number (count) of packets lost during the flow.
+    *Why it matters for IDS:* elevated packet loss can result from tampering, in-path modification, or deliberate dropping by an attacker — useful for spotting integrity/availability issues.
+
+29. pLoss — Percentage of packets lost for the flow.
+    *Why it matters for IDS:* gives a normalized view of loss; higher loss percentages during attacks (especially injection) reflect corrupted or dropped messages. Treat as a continuous feature.
+
+30. pSrcLoss — Percentage packet loss attributable to the source side.
+    *Why it matters for IDS:* if loss is concentrated at the source, it may indicate source-side retransmits, spoofing attempts, or sensor malfunction; helps localize where the problem occurs.
+
+31. pDstLoss — Percentage packet loss attributable to the destination side.
+    *Why it matters for IDS:* destination-side loss suggests server overload, filtering, or in-path tampering; combined source/destination loss patterns are informative.
+
+32. Rate — Observed transfer rate (e.g., bits/sec) for the flow.
+    *Why it matters for IDS:* abrupt rate spikes or drops relative to baseline are useful indicators of anomalous behavior (flooding, exfiltration, throttling). Scale-sensitive — normalize before modeling.
+
+33. SrcMac — Source MAC address of the device sending the packets.
+    *Why it matters for IDS:* MAC identifies the physical device; in this dataset the attacker MACs were used to label attacks, so raw MAC is a *label leak.* Do not include raw SrcMac as a feature if you want your model to generalize — remove or anonymize it or convert to device-role metadata instead.
+
+34. DstMac — Destination MAC address of the receiving device.
+    *Why it matters for IDS:* destination MAC normally identifies the gateway/server. If new or unexpected destination MACs appear, that can indicate ARP spoofing or network reconfiguration.
+
+35. Packet\_num — Sequential index of packets/flows (row number or capture sequence).
+    *Why it matters for IDS:* useful for temporal ordering and constructing time-series windows, but as a raw feature it leaks sequence/time and typically should not be used directly for classification (drop or derive time-window features instead).
+
+36. Temp — Patient body/sensor temperature reading captured alongside the flow.
+    *Why it matters for IDS:* biometric values that suddenly change or become impossible (e.g., zeros or unrealistic ranges) can indicate sensor failure or data tampering via injection attacks; if you see abrupt temperature changes paired with network anomalies, that strengthens suspicion of a payload modification attack.
+
+37. SpO2 — Patient blood-oxygen saturation percentage.
+    *Why it matters for IDS:* SpO2 is medically bounded (normally 95–100); zeros or very low values when physiologically unlikely likely signal missing values or injected data. When network attack flags coincide with implausible SpO2 readings, that suggests malicious data alteration.
+
+38. Pulse\_Rate — Pulse measurement from the pulse oximeter (beats per minute).
+    *Why it matters for IDS:* sudden, unrealistic jumps (e.g., 0 or extremely high values) are indicators of sensor tampering or falsified data. Cross-compare with Heart\_rate to detect inconsistent or injected vitals.
+
+39. SYS — Systolic blood pressure measurement.
+    *Why it matters for IDS:* out-of-range values or zeros can reflect corrupted sensor readings or intentional alterations; pressure values combined with other vitals help determine whether an anomalous reading is physiological or manipulated.
+
+40. DIA — Diastolic blood pressure measurement.
+    *Why it matters for IDS:* like SYS, deviations from expected ranges (or zero placeholders) are suspicious and should be validated; consider domain-based plausibility checks.
+
+41. **Heart\_rate** — Heart rate derived from ECG or another cardiac sensor.
+    *Why it matters for IDS:* disagreements between Heart\_rate and Pulse\_Rate may indicate sensor mismatch or an attacker injecting inconsistent signals; large outliers deserve inspection as possible attack traces.
+
+42. Resp\_Rate — Respiratory (breathing) rate in breaths per minute.
+    *Why it matters for IDS:* abnormal respiratory numbers (very low or very high) are likely physiologically meaningful or tampered; correlate with other vitals and network anomalies to reduce false positives.
+
+43. ST — ST-segment measurement from ECG (deviation), used clinically to detect ischemia.
+    *Why it matters for IDS:* sudden abnormal ST values might be real clinical events or manipulated readings; because ST is medically sensitive, a simultaneous network anomaly suggests data integrity compromise rather than true physiology.
+
+44. Attack Category — Text label describing attack type (e.g., normal, Data Alteration, Spoofing).
+    *Why it matters for IDS:* useful for multi-class experiments and error analysis; ensure mapping is consistent (for binary tasks map all non-normal to label 1). Use it to examine specific attack signatures per feature.
+
+45. **Label** — Binary ground-truth: 0 = normal, 1 = attack.
+    *Why it matters for IDS:* primary supervised target. Important note: the dataset creators derived this label using Source MAC addresses; therefore several network columns (especially SrcMac and any features directly correlated with attacker MAC) may trivially reveal the label and cause overfitting if not handled properly.
+
